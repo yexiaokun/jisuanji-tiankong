@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计算机安全技术 - 填空题闯关 (带跳转功能)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'Microsoft YaHei', sans-serif; background-color: #f1f5f9; }
+        .explanation-anim { animation: slideUp 0.4s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .blank-space { border-bottom: 2px solid #64748b; min-width: 80px; display: inline-block; text-align: center; color: #2563eb; font-weight: bold; }
+        .modal-overlay { background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div id="app" class="max-w-3xl mx-auto">
+        <!-- Header -->
+        <div class="mb-6 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">🛡️ 计算机安全填空模拟</h1>
+            <div class="flex items-center justify-center gap-4">
+                <p class="text-slate-500">共 60 题 • 错题深度讲解</p>
+                <button id="open-jump-btn" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-sm font-bold border border-blue-100 hover:bg-blue-100 transition-colors">
+                    跳转题号 ➦
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-6">
+            <div class="flex justify-between text-sm text-slate-600 mb-2">
+                <span id="progress-text">进度: 1/60</span>
+                <span id="score-text">准确率: 0%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="progress-bar" class="bg-blue-600 h-2 transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Main Card -->
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden relative">
+            <!-- Question Content -->
+            <div class="p-6 md:p-10">
+                <div class="flex items-center justify-between mb-6">
+                    <span id="chapter-label" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase">第一章</span>
+                    <span id="q-id" class="text-slate-400 text-sm font-mono tracking-widest">NO. 01</span>
+                </div>
+                
+                <div id="question-display" class="text-xl md:text-2xl text-slate-800 leading-relaxed min-h-[100px]">
+                    <!-- Question with blank will be injected here -->
+                </div>
+
+                <!-- Input Area -->
+                <div id="input-section" class="mt-10">
+                    <input type="text" id="answer-input" placeholder="请在此输入答案..." 
+                        class="w-full px-5 py-4 rounded-xl border-2 border-slate-200 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all text-lg shadow-inner"
+                        autocomplete="off">
+                    
+                    <div class="flex gap-3 mt-6">
+                        <button id="check-btn" class="flex-[2] bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 active:scale-[0.98] transition-all shadow-lg shadow-slate-200 text-lg">提交检查</button>
+                        <button id="hint-btn" class="flex-1 border-2 border-slate-200 text-slate-600 py-4 rounded-xl font-medium hover:bg-slate-50 transition-all">不会做?</button>
+                    </div>
+                </div>
+
+                <!-- Explanation Area (Hidden initially) -->
+                <div id="explanation-box" class="mt-8 hidden explanation-anim">
+                    <div id="feedback-header" class="flex items-center gap-2 font-bold mb-3">
+                        <!-- Icon and Text -->
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-5 border-l-4 border-slate-300">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase mb-2 tracking-tighter">知识点拨 / 原理解析</h4>
+                        <p id="explanation-text" class="text-slate-700 leading-relaxed"></p>
+                    </div>
+                    <button id="next-btn" class="w-full mt-6 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 active:scale-[0.98] transition-all shadow-lg shadow-blue-200 text-lg">下一题 →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Nav -->
+        <div class="mt-6 flex justify-between px-2">
+            <button id="prev-btn" class="text-slate-400 hover:text-slate-600 flex items-center gap-1 transition-colors disabled:opacity-30">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                回顾前一题
+            </button>
+            <span class="text-slate-400 text-xs self-center italic">Tip: 答案不确定的可以输入关键词</span>
+        </div>
+    </div>
+
+    <!-- Jump Modal -->
+    <div id="jump-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="bg-white rounded-2xl p-8 relative z-10 w-80 shadow-2xl scale-95 transition-transform">
+            <h3 class="text-lg font-bold text-slate-800 mb-4">跳转到指定题号</h3>
+            <div class="flex gap-2">
+                <input type="number" id="jump-input" min="1" max="60" placeholder="1-60" 
+                    class="w-full border-2 border-slate-200 rounded-lg px-4 py-2 outline-none focus:border-blue-500">
+                <button id="confirm-jump-btn" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold">前往</button>
+            </div>
+            <button id="close-jump-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">✕</button>
+            <p class="text-xs text-slate-400 mt-4 text-center">输入 1 至 60 之间的数字</p>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "特洛伊木马和陷门属于 ▲ 的威胁。", a: "植入类型", ch: "第一章", exp: "植入威胁是指在合法软件中加入恶意代码。木马（Trojan）通过伪装欺骗用户运行，陷门（Trapdoor）则是程序员留下的秘密入口，两者均属于典型的植入式安全漏洞。" },
+            { q: "RSA 算法的安全性依赖于数论中 ▲ 的困难性。", a: "大整数分解", ch: "第五章", exp: "RSA体制基于‘单向陷门函数’原理。将两个大素数相乘在计算上很容易，但反过来对一个极大的整数进行因子分解在目前的计算水平下几乎是不可能的。" },
+            { q: "Shamir 提出的基于身份的加密方案，直接将 ▲ 作为公钥。", a: "用户的身份", ch: "第五章", exp: "基于身份的密码学（IBC）允许使用诸如邮箱、IP地址或姓名等能唯一标识用户身份的字符串直接作为公钥，从而简化了PKI体系中的证书管理流程。" },
+            { q: "消息认证码又称 MAC，也是一种 ▲ 技术，它利用密钥来生成一个固定长度的短数据块。", a: "认证", ch: "第六章", exp: "消息认证码（MAC）主要用于验证消息的‘完整性’和‘真实性’。发送方利用密钥生成MAC附在消息后，接收方用相同密钥校验，以此‘认证’消息确实来自对方且未被改动。" },
+            { q: "EIGamal 签名体制是一种 ▲ 的双钥体制。", a: "非确定性", ch: "第七章", exp: "ElGamal算法在签名过程中引入了随机数。这意味着即便是对同一条消息进行多次签名，由于随机因子的不同，产生的签名结果也是不一样的，这增加了抗破解强度。" },
+            { q: "证书撤销的主要实现方法有两种：利用周期性发布机制和 ▲ 机制。", a: "在线查询机制", ch: "第九章", exp: "除了定期发布的证书撤销列表（CRL），在线查询机制（如OCSP协议）允许用户实时向CA确认某张证书当前的有效性，实时性更高。" },
+            { q: "3G 系统使用两种机制来识别用户身份：临时用户身份识别和 ▲ 用户身份识别。", a: "永久用户身份识别", ch: "第十一章", exp: "为了保护用户隐私，3G/4G系统平时多用临时身份（TMSI），只有在必要时才会请求永久身份识别码（IMSI），两者共同保证了通信的安全性。" },
+            { q: "根据数据来源的不同，IDS 可分为：基于网络、基于主机和采用上述两种数据来源的 ▲ 。", a: "分布式入侵检测系统", ch: "第十三章", exp: "分布式入侵检测系统（DIDS）结合了网络流量监控（NIDS）和主机日志分析（HIDS）的优势，能更全面地识别跨地域、多目标的复杂攻击行为。" },
+            { q: "智能卡发行时都要经过个人化或 ▲ 阶段。", a: "初始化", ch: "第十五章", exp: "初始化（Initialization）是智能卡生命周期的关键阶段，在此阶段会将基本操作系统、文件结构以及必要的系统参数写入芯片，为后续的个人化（Personalization）做准备。" },
+            { q: "网络中存在的四种基本安全威胁有：信息泄露、完整性破坏、 ▲ 和非法使用。", a: "拒绝服务", ch: "第一章", exp: "拒绝服务攻击（DoS）的目的是让目标系统资源耗尽或崩溃，从而无法为合法用户提供服务，直接破坏了信息安全三要素中的‘可用性’。" },
+            { q: "对于双钥密码体制来说，安全性要求加密函数具有 ▲ 。", a: "单向性", ch: "第五章", exp: "双钥（非对称）密码学要求公钥加密函数必须是‘单向陷门函数’：正向计算（加密）容易，逆向计算（破解）极其困难，除非知道特定的‘陷门’（私钥）。" },
+            { q: "RSA 密码体制既可用于加密，又可用于 ▲ ，易懂且易于实现。", a: "数字签名", ch: "第五章", exp: "RSA的对称数学特性使其不仅能保护隐私（公钥加密），还能提供身份证明（私钥签名），是目前应用最广的公钥算法。" },
+            { q: "有时需要某人对一个文件签名，但又不让他知道文件内容，这种签名称为 ▲ 。", a: "盲签名", ch: "第七章", exp: "盲签名（Blind Signature）常用于电子现金或匿名投票。它允许请求者对内容进行‘盲化’处理，签名者签署后不留内容痕迹，但请求者去盲后可获得有效的权威背书。" },
+            { q: "▲ 攻击对密码协议来说具有更大的危险性。", a: "主动攻击", ch: "第八章", exp: "被动攻击（窃听）主要泄密，但主动攻击（篡改、伪造、拒绝服务）会直接破坏通信逻辑或瘫痪系统，危害更直接且具破坏性。" },
+            { q: "PMI 的基本模型包括 3 个实体： ▲ ，权限持有者和权限验证者。", a: "对象", ch: "第九章", exp: "权限管理基础设施（PMI）中，主体（持有者）请求访问特定资源（对象），由验证者根据策略授权，三者构成了权限管控的闭环。" },
+            { q: "密钥分配的基本方法有：利用安全信道实现密钥传递、利用双钥体制建立安全信道传递和利用 ▲ 实现密钥传递等。", a: "量子技术", ch: "第十章", exp: "量子密钥分发（QKD）利用光子的物理特性保证了分配过程的不可窃听性，是目前理论上最极致安全的‘绝对信道’分配方案。" },
+            { q: "吸引潜在攻击者的陷阱称为 ▲ 。", a: "蜜罐", ch: "第十三章", exp: "蜜罐（Honeypot）是一种主动诱导防御。通过部署漏洞百出的虚假系统吸引黑客，管理员可以实时观测其攻击手法并收集其相关情报，而不必担心真实资产受损。" },
+            { q: "身份证明可分为两大类： ▲ 和身份识别。", a: "身份验证", ch: "第十五章", exp: "身份识别（Identification）是确定‘你是谁’，身份验证（Authentication）是确认‘你真的是你声称的那个人’，两者构成了身份证明的完整过程。" },
+            { q: "由于应用级网关在 ▲ 上对数据进行过滤，因此其安全性最高。", a: "应用层", ch: "第十二章", exp: "应用级网关工作在OSI最高层，能识别各种应用协议细节（如HTTP/FTP），过滤极其精准，相比只看IP包头的包过滤防火墙安全系数更高。" },
+            { q: "差的密钥选择方式易受 ▲ 攻击。", a: "字典式", ch: "第十章", exp: "如果用户选择常用词、生日等作为密钥，攻击者会利用包含数百万常用项的‘字典库’进行快速自动匹配。这种‘字典式攻击’的效率远高于完全随机的穷举。" },
+            { q: "对密码协议的安全性进行分析的方法有：攻击检验方法和采用 ▲ 的方法。", a: "形式语言逻辑证明", ch: "第八章", exp: "除了实战模拟攻击外，还可以利用数学工具（如BAN逻辑）对协议的每一步进行逻辑推导，从理论上证明其不存在逻辑死角或漏洞。" },
+            { q: "在会话密钥交换协议中采用数字签名技术，可以有效地防止 ▲ 攻击。", a: "中间人攻击", ch: "第八章", exp: "中间人会拦截并伪造双方的消息。如果每条消息都带数字签名，中间人由于没有发送方的私钥，无法伪造合法的签名印记，从而被识破。" },
+            { q: "按明、密文的对应关系划分，数字签名可以分为确定性数字签名和 ▲ 数字签名。", a: "概率式", ch: "第七章", exp: "确定性签名（如RSA）明密文一一对应；概率式签名（如ElGamal）由于引入随机数，使得同样的原文产生不一样的签名，安全性更高。" },
+            { q: "消息认证码 MAC 也称为 ▲ 。", a: "密码校验和", ch: "第六章", exp: "就像普通的校验和可以发现传输错误一样，MAC利用密码学算法提供了‘带锁的校验和’，不仅能发现传输错误，还能防止人为篡改。" },
+            { q: "访问控制策略可以划分为： ▲ 和自主性访问控制策略。", a: "强制性访问控制策略", ch: "第一章", exp: "自主访问控制（DAC）由物主定权限；强制访问控制（MAC）由系统强制规定密级。两者结合实现了对敏感资源的全方位保护。" },
+            { q: "古典密码有两个基本工作原理：代换和 ▲ 。", a: "换位", ch: "第四章", exp: "代换（Substitution）是把字母换成别的字母；换位（Transposition）是字母不变但打乱顺序。这是几千年来古典密码学的核心招式。" },
+            { q: "数字签名体制一般含有两个组成部分：签名算法和 ▲ 。", a: "验证算法", ch: "第七章", exp: "签名体制必须成对出现：签名算法由发送方私钥持有，用于生成凭证；验证算法则是公开的，任何人都能用来确认签名真伪。" },
+            { q: "网络加密方式有 4 种，分别是：链路加密、节点加密、端到端加密和 ▲ 加密。", a: "混合", ch: "第十章", exp: "混合加密结合了链路加密（保护报头、防流量分析）和端到端加密（保密性强、开销低）的优点，是实际大型网络中的首选部署方案。" },
+            { q: "尽管状态检测防火墙具有在全部七层上过滤数据包的能力，但是许多管理员仅让其运行在OSI的网络层上，作为 ▲ 使用。", a: "动态包过滤防火墙", ch: "第十二章", exp: "状态检测防火墙的核心是‘状态监视表’。如果只查包头和连接状态而不拆开应用负载，它本质上就是在执行高效的‘动态包过滤’。" },
+            { q: "认证系统在必要的时候也会有第四方，即可信者，其作用是 ▲ 。", a: "参与调解纠纷", ch: "第十五章", exp: "当通信双方就‘是否发过消息’产生争议时，可信第三方（Trusted Third Party）提供的独立日志或审计记录是解决法律或业务纠纷的最有力证据。" },
+            { q: "实体认证与消息认证的差别在于：消息认证本身不具有 ▲ ，而实体认证一般都具有实时性。", a: "时间性", ch: "第十五章", exp: "消息认证只证明信是真的，但信可能是过时的重放；实体认证则需要你‘现场’回答挑战，证明此时此刻该用户确实处于在线活跃状态。" },
+            { q: "美国 NIST 和 NSA 设计的一种标准算法 ▲ 、既可用于数字签名，也可用于其他哈希情况。", a: "SHA", ch: "第六章", exp: "安全哈希算法（Secure Hash Algorithm）系列是目前国际上最权威的杂凑标准。它能将任意消息压缩成唯一的定长指纹。" },
+            { q: "被动攻击的特性是对所传输的信息进行 ▲ 和监测。", a: "窃听", ch: "第一章", exp: "被动攻击者就像‘偷听者’。由于不改动数据内容，所以系统感知不到他们的存在。重点在于防范（加密）而非事后检测。" },
+            { q: "用来产生认证符的函数可分为 3 类：消息加密、消息认证码、 ▲ 。", a: "杂凑函数", ch: "第六章", exp: "这三类函数是构建认证机制的数学基础。杂凑函数（Hash）通过生成消息摘要，保证了数据的唯一性和完整性。" },
+            { q: "Diffie-Hellman 算法是第一个双钥算法，其安全性基于 ▲ 。", a: "在有限域上计算离散对数的难度", ch: "第八章", exp: "DH协议奠定了非对称加密的基础。它的安全性保证在于：即便知道 g^a 和 g^b，要推导出共享密钥 g^ab 必须解决极其困难的离散对数数学难题。" },
+            { q: "基本密钥是由用户选定或由系统分配，可在较长时间内由一对用户专用的密钥，故又称 ▲ 。", a: "用户密钥", ch: "第十章", exp: "基本密钥通常作为密钥管理层级中的根基，用于加密传输‘会话密钥’。由于其生存期长，需要最高等级的物理保护。" },
+            { q: "根据访问方式的不同，VPN 可以分为远程访问 VPN 和 ▲ 两种类型。", a: "网关-网关", ch: "第十四章", exp: "远程访问针对出差员工接入；网关对网关（Site-to-Site）针对分公司与总部的互联，在两个局域网边界通过隧道直接打通。" },
+            { q: "在安全威胁中，主要的可实现威胁包括渗入威胁和 ▲ 。", a: "植入威胁", ch: "第一章", exp: "渗入是利用漏洞‘硬闯’；植入是类似‘木马’先埋伏好。两者均属于一旦实施就会导致系统受损的主动威胁来源。" },
+            { q: "属性证书的注册申请机构的英文简称是 ▲ 。", a: "ARA", ch: "第九章", exp: "ARA（Attribute Registration Authority）专门负责受理属性证书（AA颁发，证明职位/权限）的注册审核，类似于PKI中的RA角色。" },
+            { q: "进入一台计算机最容易的办法就是采用 ▲ 登录。", a: "口令", ch: "第一章", exp: "相对于复杂的漏洞利用，破解或窃取管理员的‘口令’（密码）始终是性价比最高、成功率最稳的攻击切入点。" },
+            { q: "被动攻击包括窃听攻击和 ▲ 。", a: "流量分析", ch: "第一章", exp: "即便听不懂密文内容，通过观察‘谁和谁说话频繁、包的大小规律’也能推断出重要的业务情报，这便是隐蔽的流量分析。" },
+            { q: "取代 DES 称为新加密标准的对称密钥分组密码算法是 ▲ 。", a: "AES", ch: "第四章", exp: "由于DES的56位密钥在现代算力下显得过于短小，由美国政府遴选出的AES算法以其128位起的安全性、极高的效率正式成为全球新标准。" },
+            { q: "我国官方公布的第一个商用密码算法是 ▲ 。", a: "SM4", ch: "第四章", exp: "SM4算法（原名SMS4）于2006年发布，是我国首个商用对称分组密码标准，主要用于无线局域网WAPI及其它金融安全领域。" },
+            { q: "多数双钥密码体制对于 ▲ 攻击特别敏感。", a: "选择密文", ch: "第五章", exp: "双钥算法的公钥是公开的。如果攻击者能诱导持有私钥的服务器对特定的密文进行解密并返回部分信息，就可能逐步推导出私钥的机密值。" },
+            { q: "主动攻击通常的形式有： ▲ 攻击，选择密文攻击和适应性选择密文攻击。", a: "选择明文", ch: "第五章", exp: "在选择明文攻击下，敌手能自由挑选明文并获取其加密后的密文，这在分布式网络环境（如让服务器替你算哈希）中非常容易实现。" },
+            { q: "如果 MAC 是使用杂凑函数构造的，因此被称为 ▲ 。", a: "HMAC", ch: "第六章", exp: "HMAC（Hash-based Message Authentication Code）是目前工业界最标准的认证方式，例如各大云平台的API调用几乎都使用HMAC进行签名。" },
+            { q: "中国国家密码管理局于 2010 年颁布的一种商用密码杂凑函数是 ▲ 。", a: "SM3", ch: "第六章", exp: "SM3算法产生的摘要长度为256位，其设计安全性在各方面均不亚于（甚至优于）国际标准的SHA-256。" },
+            { q: "数字签名有两种，一种是对整体消息的签名，一种是对 ▲ 的签名。", a: "压缩消息", ch: "第七章", exp: "由于直接对巨大的原始数据进行非对称运算太慢，实际中往往先用Hash将消息‘压缩’成短摘要，再对摘要签名，这样既快又安全。" },
+            { q: "中国国家密码管理局于 2010 年颁布的一种商用数字签名标准是 ▲ 。", a: "SM2", ch: "第七章", exp: "SM2是基于椭圆曲线（ECC）的国密算法，其160-256位的强度就相当于RSA的2048位，不仅计算快，且在数字证书中占据主导地位。" },
+            { q: "目前最好的协议，其本身保证了公平性，既不需要仲裁者，也不需要裁决者的是 ▲ 。", a: "自动执行协议", ch: "第八章", exp: "在自动执行协议中，由于步骤设计极其精巧，任何一方违约都会导致自己蒙受损失或操作无效，系统能自动确保公平，无需外部法官介入。" },
+            { q: "Diffie-Hellman 算法是第一个双钥算法，可以用做 ▲ 。", a: "密钥交换", ch: "第八章", exp: "DH算法的核心用途是在完全公开、不安全的网络上，让甲乙双方能够隔空‘协商’出一把只有他们两人知道的对称密钥。" },
+            { q: "PKI 系统的关键是实现密钥管理，目前较好的密钥管理解决方案是采取 ▲ 机制。", a: "证书", ch: "第九章", exp: "公钥基础设施（PKI）利用数字证书作为信任的锚点。CA作为第三方背书，确信‘这个公钥确实属于这个人’，从而解决了海量密钥的信任分发问题。" },
+            { q: "证书发布库（简称证书库）是集中存放 CA 颁发的证书和 ▲ 的公共信息库。", a: "证书撤销列表", ch: "第九章", exp: "一个完整的证书库不仅要存好的（证书），还要存坏的（CRL），即那些因为密钥丢失或离职而提前作废的黑名单。" },
+            { q: "对密钥加密密钥进行加密的密钥称为 ▲ ，存于主机处理器中。", a: "主机主密钥", ch: "第十章", exp: "主机主密钥（Host Master Key）是所有密钥的终极保护神。它通常被硬编码或物理存储在安全芯片中，永不出硬件边界。" },
+            { q: "节点加密方式中，消息在网络节点中以 ▲ 形式存在。", a: "密文", ch: "第十章", exp: "链路加密在节点是明文，极不安全；节点加密要求在安全模块内解密后立即加密，确保数据在主内存和总线上依然以‘密文’流转。" },
+            { q: "ARP 欺骗实际上是一种作用在数据链路层的 ▲ 攻击。", a: "中间人", ch: "第十一章", exp: "通过向局域网广播虚假的MAC地址信息，攻击者可以将自己的电脑伪装成路由器或目标机，诱导所有流量经过自己，这就是典型的中间人攻击。" },
+            { q: "分布式防火墙通常由 3 个部分构成：网络防火墙、主机防火墙和 ▲ 。", a: "管理中心", ch: "第十二章", exp: "分布式防火墙不再是单一的关卡。它通过统一的‘管理中心’向分布在网络各处、主机各处的防火墙下发策略，实现无缝防护。" },
+            { q: "蜜罐技术的主要目的是 ▲ 现有威胁的信息。", a: "收集和分析", ch: "第十三章", exp: "蜜罐不是为了拦截，而是为了研究。它记录下黑客输入的每一个字符、上传的每一个后门，为后续的安全防御提供最真实的对抗样本。" },
+            { q: "IPSec 协议提供了两种工作模式：AH 和 ▲ 。", a: "ESP", ch: "第十四章", exp: "AH只认证不加密；ESP（Encapsulating Security Payload）既能认证又能加密。实际中ESP应用更广，因为它能真正保护数据的隐私性。" },
+            { q: "身份证明可以依靠 3 种基本途径：所知，所有和 ▲ 。", a: "个人特征", ch: "第十五章", exp: "所知是密码，所有是钥匙卡，特征是生物指纹。为了极高安全，我们会采用‘多因子认证’，即同时验证其中两个或三个途径。" }
+        ];
+
+        let currentIndex = 0;
+        let stats = { correct: 0, total: 0 };
+        let currentStatus = 'typing'; 
+
+        const elements = {
+            qText: document.getElementById('question-display'),
+            chapter: document.getElementById('chapter-label'),
+            qId: document.getElementById('q-id'),
+            input: document.getElementById('answer-input'),
+            checkBtn: document.getElementById('check-btn'),
+            hintBtn: document.getElementById('hint-btn'),
+            expBox: document.getElementById('explanation-box'),
+            expText: document.getElementById('explanation-text'),
+            fbHeader: document.getElementById('feedback-header'),
+            nextBtn: document.getElementById('next-btn'),
+            prevBtn: document.getElementById('prev-btn'),
+            progress: document.getElementById('progress-bar'),
+            progressText: document.getElementById('progress-text'),
+            scoreText: document.getElementById('score-text'),
+            inputSection: document.getElementById('input-section'),
+            // Jump feature elements
+            openJumpBtn: document.getElementById('open-jump-btn'),
+            jumpModal: document.getElementById('jump-modal'),
+            jumpInput: document.getElementById('jump-input'),
+            confirmJumpBtn: document.getElementById('confirm-jump-btn'),
+            closeJumpBtn: document.getElementById('close-jump-btn')
+        };
+
+        function initQuestion(index) {
+            const data = quizData[index];
+            currentStatus = 'typing';
+            
+            elements.qId.innerText = `NO. ${(index + 1).toString().padStart(2, '0')}`;
+            elements.chapter.innerText = data.ch;
+            elements.qText.innerHTML = data.q.replace("▲", `<span class="blank-space" id="blank-inner"> ? </span>`);
+            
+            elements.input.value = "";
+            elements.input.disabled = false;
+            elements.input.classList.remove('border-green-500', 'border-red-500', 'bg-green-50', 'bg-red-50');
+            elements.input.focus();
+            
+            elements.expBox.classList.add('hidden');
+            elements.inputSection.classList.remove('hidden');
+            elements.checkBtn.disabled = false;
+            
+            elements.progressText.innerText = `进度: ${index + 1}/${quizData.length}`;
+            elements.progress.style.width = `${((index + 1) / quizData.length) * 100}%`;
+            elements.prevBtn.disabled = index === 0;
+            
+            updateScoreDisplay();
+        }
+
+        function handleCheck() {
+            if (currentStatus !== 'typing') return;
+            const userAns = elements.input.value.trim().toLowerCase();
+            const correctAns = quizData[currentIndex].a.trim().toLowerCase();
+            const isCorrect = (userAns === correctAns) || 
+                              (userAns.length > 1 && correctAns.includes(userAns) && userAns.length >= correctAns.length / 2);
+            showFeedback(isCorrect);
+        }
+
+        function showFeedback(isCorrect) {
+            currentStatus = 'checked';
+            stats.total++;
+            if(isCorrect) stats.correct++;
+            
+            document.getElementById('blank-inner').innerText = quizData[currentIndex].a;
+            document.getElementById('blank-inner').style.color = isCorrect ? '#059669' : '#dc2626';
+
+            elements.input.disabled = true;
+            elements.checkBtn.disabled = true;
+            elements.input.classList.add(isCorrect ? 'border-green-500' : 'border-red-500');
+            elements.input.classList.add(isCorrect ? 'bg-green-50' : 'bg-red-50');
+            elements.input.value = isCorrect ? elements.input.value : `你的答案: ${elements.input.value || '(未填写)'}`;
+
+            elements.fbHeader.innerHTML = isCorrect ? 
+                `<span class="text-green-600">✓ 回答正确</span>` : 
+                `<span class="text-red-600">✗ 回答错误 (正确项: ${quizData[currentIndex].a})</span>`;
+            
+            elements.expText.innerText = quizData[currentIndex].exp;
+            elements.expBox.classList.remove('hidden');
+            updateScoreDisplay();
+        }
+
+        function showDirectAnswer() {
+            elements.input.value = quizData[currentIndex].a;
+            showFeedback(false);
+            stats.total--; 
+            updateScoreDisplay();
+        }
+
+        function updateScoreDisplay() {
+            const rate = stats.total === 0 ? 0 : Math.round((stats.correct / stats.total) * 100);
+            elements.scoreText.innerText = `当前准确率: ${rate}%`;
+        }
+
+        // Jump Logic
+        function handleJump() {
+            const val = parseInt(elements.jumpInput.value);
+            if (val >= 1 && val <= 60) {
+                currentIndex = val - 1;
+                initQuestion(currentIndex);
+                elements.jumpModal.classList.add('hidden');
+                elements.jumpInput.value = "";
+            } else {
+                alert("请输入 1-60 之间的有效题号");
+            }
+        }
+
+        // Events
+        elements.checkBtn.addEventListener('click', handleCheck);
+        elements.hintBtn.addEventListener('click', showDirectAnswer);
+        elements.nextBtn.addEventListener('click', () => {
+            if (currentIndex < quizData.length - 1) {
+                currentIndex++;
+                initQuestion(currentIndex);
+            } else {
+                alert(`祝贺！已完成全部练习。最终准确率：${elements.scoreText.innerText}`);
+                currentIndex = 0;
+                initQuestion(0);
+            }
+        });
+
+        elements.prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                initQuestion(currentIndex);
+            }
+        });
+
+        elements.input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleCheck();
+        });
+
+        // Jump UI Events
+        elements.openJumpBtn.addEventListener('click', () => {
+            elements.jumpModal.classList.remove('hidden');
+            elements.jumpInput.focus();
+        });
+        elements.closeJumpBtn.addEventListener('click', () => elements.jumpModal.classList.add('hidden'));
+        elements.confirmJumpBtn.addEventListener('click', handleJump);
+        elements.jumpInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleJump(); });
+
+        initQuestion(0);
+    </script>
+</body>
+</html>
